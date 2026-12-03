@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -203,6 +203,9 @@
   </data>
   <data name="ButtonTypesWeb" xml:space="preserve">
     <value>Веб-доступ</value>
+  </data>
+  <data name="ButtonTypesEspButtons" xml:space="preserve">
+    <value>Кнопки ESP32</value>
   </data>
   <data name="ByDefault" xml:space="preserve">
     <value>По умолчанию</value>

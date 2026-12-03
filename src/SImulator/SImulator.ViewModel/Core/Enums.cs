@@ -17,6 +17,7 @@ public enum PlayerKeysModes
     Joystick,
     Com,
     WebNew,
+    EspButtons,
 }
 
 /// <summary>

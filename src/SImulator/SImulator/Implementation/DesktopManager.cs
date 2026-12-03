@@ -10,6 +10,7 @@ using SImulator.ViewModel.Core;
 using SImulator.ViewModel.Model;
 using SImulator.ViewModel.PlatformSpecific;
 using SIStorageService.ViewModel;
+using System.Diagnostics;
 using System.DirectoryServices;
 using System.IO;
 using System.IO.Ports;

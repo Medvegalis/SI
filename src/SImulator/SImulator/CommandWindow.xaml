@@ -1,4 +1,4 @@
-﻿<Window
+<Window
     x:Name="root"
     x:Class="SImulator.CommandWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -92,6 +92,7 @@
                         <x:Static x:Key="Joystick" Member="lp:Resources.ButtonTypesJoystick" />
                         <x:Static x:Key="Com" Member="lp:Resources.ButtonTypesCom" />
                         <x:Static x:Key="WebNew" Member="lp:Resources.ButtonTypesWeb" />
+                        <x:Static x:Key="EspButtons" Member="lp:Resources.ButtonTypesEspButtons" />
                     </my:StringDictionary>
                 </my:MappedConverter.Map>
             </my:MappedConverter>
@@ -1725,6 +1726,10 @@
                                 <DataTrigger Binding="{Binding Settings.UsePlayersKeys}" Value="{x:Static vmc:PlayerKeysModes.Com}">
                                     <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
+
+                                <DataTrigger Binding="{Binding Settings.UsePlayersKeys}" Value="{x:Static vmc:PlayerKeysModes.EspButtons}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
@@ -1753,7 +1758,19 @@
                         </Style>
                     </StackPanel.Style>
 
-                    <TextBlock FontStyle="Italic" TextWrapping="Wrap" Margin="0,0,0,6" Text="{x:Static lp:Resources.ButtonOrderHint}" />
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Settings.UsePlayersKeys}" Value="{x:Static vmc:PlayerKeysModes.EspButtons}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+
+                        <TextBlock FontStyle="Italic" TextWrapping="Wrap" Margin="0,0,0,6" Text="{x:Static lp:Resources.ButtonOrderHint}" />
 
                     <ItemsControl
                         HorizontalAlignment="Left"
@@ -1799,6 +1816,7 @@
                         Content="{Binding ActivePlayerButtonCommand.Name}"
                         IsEnabled="{Binding Mode, Converter={StaticResource IsStart}, Mode=OneWay}"
                         LostKeyboardFocus="Button_LostKeyboardFocus_1" />
+                    </StackPanel>
 
                     <CheckBox
                         IsChecked="{Binding Settings.SignalsAfterTimer}"

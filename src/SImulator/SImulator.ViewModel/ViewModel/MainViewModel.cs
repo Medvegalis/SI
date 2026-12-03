@@ -464,7 +464,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IButtonManagerListen
 
             Game = game;
 
-            await game.StartAsync();
+            await game.StartAsync(_buttonManager);
 
             game.Error += ShowError;
             game.RequestStop += Game_RequestStop;
@@ -853,7 +853,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IButtonManagerListen
 
         try
         {
-            if (Settings.UsePlayersKeys == PlayerKeysModes.Joystick || Settings.UsePlayersKeys == PlayerKeysModes.Com)
+            if (Settings.UsePlayersKeys == PlayerKeysModes.Joystick || Settings.UsePlayersKeys == PlayerKeysModes.Com || Settings.UsePlayersKeys == PlayerKeysModes.EspButtons)
             {
                 _buttonManager = await _platformService.ButtonManagerFactory.CreateAsync(Settings, this, _platformService);
 
@@ -910,7 +910,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IButtonManagerListen
             {
                 ActivePlayerButtonCommand = _addPlayerButton;
 
-                if (_mode == GameMode.Start && (Settings.UsePlayersKeys == PlayerKeysModes.Joystick || Settings.UsePlayersKeys == PlayerKeysModes.Com) && _buttonManager != null)
+                if (_mode == GameMode.Start && (Settings.UsePlayersKeys == PlayerKeysModes.Joystick || Settings.UsePlayersKeys == PlayerKeysModes.Com || Settings.UsePlayersKeys == PlayerKeysModes.EspButtons) && _buttonManager != null)
                 {
                     _buttonManager.Stop();
                     await _buttonManager.DisposeAsync();

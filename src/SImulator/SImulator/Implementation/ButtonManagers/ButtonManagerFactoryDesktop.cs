@@ -1,4 +1,4 @@
-﻿using SImulator.Implementation.ButtonManagers.WebNew;
+using SImulator.Implementation.ButtonManagers.WebNew;
 using SImulator.ViewModel.ButtonManagers;
 using SImulator.ViewModel.Contracts;
 using SImulator.ViewModel.Core;
@@ -14,6 +14,7 @@ internal sealed class ButtonManagerFactoryDesktop : ButtonManagerFactory
         {
             PlayerKeysModes.Keyboard => new KeyboardHook(buttonManagerListener),
             PlayerKeysModes.Joystick => new JoystickListener(buttonManagerListener),
+            PlayerKeysModes.EspButtons => new CustomEspButtonHook(settings.ComPort, buttonManagerListener),
             PlayerKeysModes.Com => new ComButtonManager(settings.ComPort, buttonManagerListener),
             PlayerKeysModes.WebNew => await WebManagerNew.CreateAsync(settings.WebPort, buttonManagerListener, platformService),
             _ => await base.CreateAsync(settings, buttonManagerListener, platformService),

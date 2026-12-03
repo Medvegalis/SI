@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -204,6 +204,9 @@
   <data name="ButtonTypesWeb" xml:space="preserve">
     <value>Web access</value>
   </data>
+  <data name="ButtonTypesEspButtons" xml:space="preserve">
+    <value>ESP32 buttons</value>
+  </data>
   <data name="ByDefault" xml:space="preserve">
     <value>Default</value>
   </data>
@@ -266,7 +269,7 @@
 The application will be closed. Send information to the developer?</value>
   </data>
   <data name="ExternalButtonsHint" xml:space="preserve">
-    <value>In this mode, buttons not connected to the program (independent devices, claps, etc.) are used. The program displays a frame when it is possible to press (during the game with false starts).</value>
+    <value>In this mode you can you specialised devices to play the game</value>
   </data>
   <data name="FalseStartGame" xml:space="preserve">
     <value>Game with false starts</value>

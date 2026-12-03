@@ -1,4 +1,4 @@
-﻿using SIEngine.Rules;
+using SIEngine.Rules;
 using SImulator.ViewModel.ButtonManagers;
 using SImulator.ViewModel.Contracts;
 using SImulator.ViewModel.Core;
@@ -13,6 +13,7 @@ using SIUI.Model;
 using SIUI.ViewModel;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Windows.Input;
@@ -1044,6 +1045,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
         var player = (PlayerInfo)sender;
 
+<<<<<<< Updated upstream
         if (e.PropertyName == nameof(PlayerInfo.Name) && !ManagedMode)
         {
             var uniqueName = GetUniqueName(string.IsNullOrWhiteSpace(player.Name) ? (Players.IndexOf(player) + 1).ToString() : player.Name, player);
@@ -1055,7 +1057,12 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
             }
         }
 
+=======
+>>>>>>> Stashed changes
         PresentationController.UpdatePlayerInfo(Players.IndexOf(player), player, e.PropertyName);
+
+        _buttonManager?.OnPlayersChanged();
+
     }
 
     private string GetUniqueName(string name, PlayerInfo player)
@@ -1104,6 +1111,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     private void SetSound(string soundName)
     {
+
         if (!Settings.Model.PlaySounds)
         {
             return;
@@ -1334,9 +1342,9 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         }
 
         player.PropertyChanged += PlayerInfo_PropertyChanged;
+        player.Name = $"Player{Players.Count+1}";
         Players.Add(player);
         PresentationController.AddPlayer(player.Name);
-        _buttonManager?.OnPlayersChanged();
     }
 
     private void AddPlayer_Executed(object? arg) => _gameActions.AddPlayer();
@@ -1409,13 +1417,22 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
             DecisionMode = DecisionMode.None;
             Chooser.IsSelected = true;
             _selectedPlayer = Chooser;
+            _buttonManager?.OnPlayersChanged();
         }
     }
 
-    internal async Task StartAsync()
+    internal async Task StartAsync(IButtonManager buttonManager)
     {
+<<<<<<< Updated upstream
         _buttonManager = await _platformService.ButtonManagerFactory.CreateAsync(Settings.Model, this, _platformService);
+=======
+        buttonManager?.Stop();
+        buttonManager?.DisposeAsync();
 
+        _buttonManager = await PlatformManager.Instance.ButtonManagerFactory.CreateAsync(Settings.Model, this, _platformService);
+>>>>>>> Stashed changes
+
+        _buttonManager?.Start();
         if (_buttonManager != null && _buttonManager.ArePlayersManaged())
         {
             ManagedMode = true;
@@ -2128,7 +2145,8 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     public bool OnKeyPressed(GameKey key)
     {
-        var index = Settings.Model.PlayerKeys2.IndexOf(key);
+        //var index = Settings.Model.PlayerKeys2.IndexOf(key);
+        int index = (int)key;
 
         if (index == -1 || index >= Players.Count)
         {
@@ -2208,11 +2226,16 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     private bool ProcessPlayerPress(int index, PlayerInfo player)
     {
+<<<<<<< Updated upstream
         if (_managed)
         {
             _gameActions.PressButton();
             return true;
         }
+=======
+        Debug.WriteLine(
+    $"PRESS {player.Name} {DateTime.Now:HH:mm:ss.fff} Thread:{Environment.CurrentManagedThreadId}");
+>>>>>>> Stashed changes
 
         // The player has pressed already
         if (_selectedPlayers.Contains(player) || IsPaused)
@@ -2247,6 +2270,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         player.IsSelected = true;
         _selectedPlayer = player;
         _selectedPlayers.Add(_selectedPlayer);
+        _buttonManager?.OnPlayersChanged();
 
         SetSound(Settings.Model.Sounds.PlayerPressed);
         PresentationController.SetActivePlayerIndex(index);
@@ -2304,10 +2328,13 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         }
 
         PresentationController.ClearPlayersState();
+        _buttonManager?.OnPlayersChanged();
     }
 
     private void OnStateChanged()
     {
+        _buttonManager?.TryGetCommandExecutor()?.SetButtonsEnabled(_state == QuestionState.Pressing);
+
         switch (_state)
         {
             case QuestionState.Pressing:
@@ -2343,6 +2370,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
                 player.IsConnected = true;
 
                 _gameActions.ConnectPlayer(player);
+
                 return true;
             }
         }
@@ -2356,6 +2384,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
                 player.IsConnected = true;
 
                 _gameActions.ConnectPlayer(player);
+
                 return true;
             }
         }
@@ -2494,6 +2523,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
             {
                 Chooser.IsSelected = true;
                 _selectedPlayer = Chooser;
+                _buttonManager?.OnPlayersChanged();
             }
 
             return false;
@@ -2504,6 +2534,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
             var activePlayer = Players[0] == Chooser ? Players[1] : Players[0];
             activePlayer.IsSelected = true;
             _selectedPlayer = activePlayer;
+            _buttonManager?.OnPlayersChanged();
 
             return false;
         }
@@ -2668,6 +2699,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         }
 
         staker.IsSelected = true;
+        _buttonManager?.OnPlayersChanged();
         _selectedPlayer = staker;
         Chooser = _selectedPlayer;
         DecisionMode = DecisionMode.None;
@@ -2679,6 +2711,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         {
             Chooser.IsSelected = true;
             _selectedPlayer = Chooser;
+            _buttonManager?.OnPlayersChanged();
         }
 
         return false;
