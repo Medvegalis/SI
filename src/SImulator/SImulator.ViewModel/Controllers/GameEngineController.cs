@@ -110,8 +110,7 @@ internal sealed class GameEngineController : IQuestionEnginePlayHandler, ISIEngi
         {
             case StepParameterValues.AskAnswerMode_Button:
                 GameViewModel.StopThinkingTimer_Executed(0);
-                GameViewModel.StartQuestionTimer();
-                GameViewModel.AskAnswerButton();
+                GameViewModel.AskAnswerButton(GameViewModel.StartQuestionTimer);
                 break;
 
             case StepParameterValues.AskAnswerMode_Direct:
@@ -336,6 +335,7 @@ internal sealed class GameEngineController : IQuestionEnginePlayHandler, ISIEngi
 
     public void OnAnswerStart()
     {
+        GameViewModel.CancelBuzzerCountdown();
         _isAnswer = true;
 
         GameViewModel.State = QuestionState.Normal;

@@ -21,6 +21,8 @@ internal sealed class PlayersWindow : Window
         Height = 360;
         Content = new PlayersTable { Margin = new Thickness(8) };
         Closing += (_, e) => e.Cancel = !CanClose;
-        AddHandler(KeyDownEvent, (_, e) => e.Handled = KeyboardHub.OnKeyPressed(e.Key), RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, (_, e) => e.Handled = KeyboardHub.OnKeyDown(e.Key), RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, (_, e) => KeyboardHub.OnKeyUp(e.Key), RoutingStrategies.Tunnel);
+        Deactivated += (_, _) => KeyboardHub.ClearPressedKeys();
     }
 }

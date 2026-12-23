@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SImulator.ViewModel.Controllers;
+using SImulator.ViewModel.Core;
 using SImulator.ViewModel.Model;
 using SImulator.ViewModel.PlatformSpecific;
 
@@ -25,6 +26,125 @@ public sealed class SimulatorViewModelTests
         {
             UseSIGameEngine = false // Explicitly test with UseSIGameEngine = false
         };
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task BuzzerCountdown_OpensAfterOneAndRepeatsAfterWrongAnswer(bool falseStart)
+    {
+        _appSettings.BuzzerCountdown = true;
+        _appSettings.FalseStart = falseStart;
+        _appSettings.BlockingTime = 10;
+        _appSettings.GameMode = GameModes.Sport;
+        _appSettings.PlayerCount = 2;
+        _appSettings.UsePlayersKeys = PlayerKeysModes.Keyboard;
+        var firstKey = (GameKey)70;
+        var secondKey = (GameKey)71;
+        _appSettings.PlayerKeys2.Add(firstKey);
+        _appSettings.PlayerKeys2.Add(secondKey);
+        _appSettings.ShowQuestionBorder = true;
+        var main = new MainViewModel(_appSettings, _platformManager) { PackageSource = new TestPackageSource() };
+        await main.Start.ExecuteAsync(null);
+
+        var game = main.Game!;
+        var board = (TestWebPresentationController)game.PresentationController;
+        try
+        {
+            await AdvanceToCountdownAsync(game, board);
+            Assert.That(board.Commands, Does.Contain("BuzzerCountdown: 3"));
+            Assert.That(game.OnKeyPressed(firstKey), Is.False);
+            Assert.That(board.Commands, Does.Not.Contain("RunTimer"));
+
+            if (falseStart)
+            {
+                game.IsPaused = true;
+                await Task.Delay(1100);
+                Assert.That(board.Commands, Does.Not.Contain("BuzzerCountdown: 2"));
+                game.IsPaused = false;
+            }
+
+            await WaitForCountdownAsync(board);
+
+            Assert.That(board.Commands.Where(command => command.StartsWith("BuzzerCountdown:")),
+                Is.EqualTo(new[] { "BuzzerCountdown: 3", "BuzzerCountdown: 2", "BuzzerCountdown: 1", "BuzzerCountdown: 0" }));
+            Assert.That(game.OnKeyPressed(firstKey), Is.EqualTo(!falseStart));
+            var answerer = falseStart ? game.Players[1] : game.Players[0];
+            if (falseStart)
+            {
+                Assert.That(game.OnKeyPressed(secondKey), Is.True);
+            }
+
+            game.SubtractStake.Execute(answerer);
+            Assert.That(board.Commands.Count(command => command == "BuzzerCountdown: 3"), Is.EqualTo(2));
+            Assert.That(game.OnKeyPressed(firstKey), Is.False);
+
+            game.Back.Execute(null);
+            Assert.That(board.Commands.Count(command => command == "BuzzerCountdown: 0"), Is.EqualTo(2));
+        }
+        finally
+        {
+            await game.DisposeAsync();
+        }
+    }
+
+    [Test]
+    public async Task SharedEngine_BuzzerCountdownDefersTheAnswerTimer()
+    {
+        _appSettings.UseSIGameEngine = true;
+        _appSettings.BuzzerCountdown = true;
+        _appSettings.FalseStart = true;
+        _appSettings.GameMode = GameModes.Sport;
+        _appSettings.PlayerCount = 2;
+        _appSettings.UsePlayersKeys = PlayerKeysModes.Keyboard;
+        _appSettings.ShowQuestionBorder = true;
+        var main = new MainViewModel(_appSettings, _platformManager) { PackageSource = new TestPackageSource() };
+        await main.Start.ExecuteAsync(null);
+
+        var game = main.Game!;
+        var board = (TestWebPresentationController)game.PresentationController;
+        try
+        {
+            await AdvanceToCountdownAsync(game, board);
+            Assert.That(board.Commands, Does.Contain("BuzzerCountdown: 3"));
+            Assert.That(board.Commands, Does.Not.Contain("RunTimer"));
+            Assert.That(game.OnPlayerPressed(game.Players[0]), Is.False);
+
+            game.IsPaused = true;
+            await Task.Delay(1200);
+            Assert.That(board.Commands, Does.Not.Contain("BuzzerCountdown: 2"));
+            game.IsPaused = false;
+
+            await WaitForCountdownAsync(board);
+            await WaitForCommandAsync(board, "RunTimer");
+            Assert.That(board.Commands.Where(command => command.StartsWith("BuzzerCountdown:") || command == "RunTimer"),
+                Is.EqualTo(new[] { "BuzzerCountdown: 3", "BuzzerCountdown: 2", "BuzzerCountdown: 1", "BuzzerCountdown: 0", "RunTimer" }));
+            Assert.That(game.OnPlayerPressed(game.Players[1]), Is.True);
+        }
+        finally
+        {
+            await game.DisposeAsync();
+        }
+    }
+
+    private static async Task AdvanceToCountdownAsync(GameViewModel game, TestWebPresentationController board)
+    {
+        for (var i = 0; i < 40 && !board.Commands.Contains("BuzzerCountdown: 3"); i++)
+        {
+            game.Next.Execute(null);
+            await Task.Delay(150);
+        }
+    }
+
+    private static async Task WaitForCountdownAsync(TestWebPresentationController board)
+        => await WaitForCommandAsync(board, "BuzzerCountdown: 0");
+
+    private static async Task WaitForCommandAsync(TestWebPresentationController board, string command)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+        while (!board.Commands.Contains(command))
+        {
+            await Task.Delay(30, timeout.Token);
+        }
     }
 
     /// <summary>

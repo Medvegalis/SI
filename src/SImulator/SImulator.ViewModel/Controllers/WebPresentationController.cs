@@ -234,6 +234,8 @@ public sealed class WebPresentationController : IPresentationController, IWebInt
 
     public void BeginPressButton() => SendMessage(new { Type = "beginPressButton" });
 
+    public void SetBuzzerCountdown(int seconds) => SendMessageCore(new { Type = "buzzerCountdown", Seconds = seconds });
+
     public void FinishQuestion() { }
 
     public void NoAnswer() => SendMessage(new

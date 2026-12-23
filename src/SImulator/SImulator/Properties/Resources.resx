@@ -271,6 +271,9 @@ The application will be closed. Send information to the developer?</value>
   <data name="ExternalButtonsHint" xml:space="preserve">
     <value>In this mode you can you specialised devices to play the game</value>
   </data>
+  <data name="BuzzerCountdown" xml:space="preserve">
+    <value>Show a 3-second countdown before buzzing in</value>
+  </data>
   <data name="FalseStartGame" xml:space="preserve">
     <value>Game with false starts</value>
   </data>

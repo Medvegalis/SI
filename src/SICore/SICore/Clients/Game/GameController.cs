@@ -1456,6 +1456,7 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
             _continuation = null; // Erase AskAnswer continuation (TODO: very difficult to track everywhere - can this be simplified?)
         }
 
+        CancelBuzzerCountdown();
         Engine.MoveToAnswer();
     }
 
@@ -1505,6 +1506,17 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
             return;
         }
 
+        if (_state.BuzzerCountdown)
+        {
+            StartBuzzerCountdown(ResumeQuestionPressing);
+            return;
+        }
+
+        ResumeQuestionPressing();
+    }
+
+    private void ResumeQuestionPressing()
+    {
         _actions.SendMessageWithArgs(Messages.Try, MessageParams.Try_NotFinished);
         _state.IsPlayingMedia = _state.IsPlayingMediaPaused;
 
@@ -1833,6 +1845,10 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
                         AskToTry(arg);
                         break;
 
+                    case Tasks.BuzzerCountdown:
+                        AdvanceBuzzerCountdown(arg);
+                        break;
+
                     case Tasks.WaitTry:
                         WaitTry();
                         break;
@@ -2081,6 +2097,10 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
                             _state.MoveNextBlocked = false;
 
                             stop = Engine.MoveBack();
+                            if (stop)
+                            {
+                                CancelBuzzerCountdown();
+                            }
 
                             _stopReason = StopReason.None;
                             return (stop, newTask);
@@ -2158,6 +2178,7 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
 
                 if (stop)
                 {
+                    CancelBuzzerCountdown();
                     ScheduleExecution(Tasks.MoveNext, _state.MoveDirection == MoveDirections.Next ? 10 : 30);
                 }
 
@@ -2682,8 +2703,20 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
         }
 
         var resumePressing = arg == 1;
+        var openingBuzzers = _state.Decision != DecisionType.Pressing;
 
-        if (_state.Rules.FalseStart || resumePressing)
+        if (_state.BuzzerCountdown && (openingBuzzers || resumePressing))
+        {
+            StartBuzzerCountdown(() => OpenTimedBuzzers(resumePressing, sendCue: true));
+            return;
+        }
+
+        OpenTimedBuzzers(resumePressing, _state.Rules.FalseStart || resumePressing);
+    }
+
+    private void OpenTimedBuzzers(bool resumePressing, bool sendCue)
+    {
+        if (sendCue)
         {
             _actions.SendMessage(Messages.Try);
         }
@@ -3997,7 +4030,8 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
         WaitFor(DecisionType.Appellation, waitTime, -2);
     }
 
-    internal int ResumeExecution(int resumeTime = 0) => _taskRunner.ResumeExecution(resumeTime, ShouldRunTimer());
+    internal int ResumeExecution(int resumeTime = 0) =>
+        _taskRunner.ResumeExecution(resumeTime, _taskRunner.PendingTask == Tasks.BuzzerCountdown || ShouldRunTimer());
 
     private void OnCheckAppellation()
     {
@@ -4648,7 +4682,67 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
         }
     }
 
-    internal void OnButtonPressStart()
+    private Action? _openBuzzers;
+
+    internal bool IsBuzzerCountingDown => _openBuzzers != null;
+
+    private void StartBuzzerCountdown(Action openBuzzers)
+    {
+        _state.Decision = DecisionType.None;
+        _openBuzzers = openBuzzers;
+        AdvanceBuzzerCountdown(3);
+    }
+
+    private void AdvanceBuzzerCountdown(int seconds)
+    {
+        if (_openBuzzers == null)
+        {
+            return;
+        }
+
+        if (seconds == 0)
+        {
+            var openBuzzers = _openBuzzers;
+            CancelBuzzerCountdown();
+            openBuzzers();
+            return;
+        }
+
+        _actions.SendMessageWithArgs(Messages.BuzzerCountdown, seconds);
+        ScheduleExecution(Tasks.BuzzerCountdown, 10, seconds - 1, force: true);
+    }
+
+    private void CancelBuzzerCountdown()
+    {
+        if (_openBuzzers != null)
+        {
+            _openBuzzers = null;
+            _actions.SendMessageWithArgs(Messages.BuzzerCountdown, 0);
+        }
+    }
+
+    internal bool OnButtonPressStart()
+    {
+        if (!_state.BuzzerCountdown)
+        {
+            OpenBuzzersDuringQuestion();
+            return false;
+        }
+
+        if (_state.Decision == DecisionType.Pressing)
+        {
+            return false;
+        }
+
+        StartBuzzerCountdown(() =>
+        {
+            OpenBuzzersDuringQuestion();
+            MoveNext();
+        });
+        return true;
+    }
+
+    private void OpenBuzzersDuringQuestion()
     {
         _state.Decision = DecisionType.Pressing;
         _actions.SendMessageWithArgs(Messages.Try, MessageParams.Try_NotFinished);

@@ -80,6 +80,7 @@ public sealed class AppSettingsViewModel
 
             Model.DropStatsOnBack = defaultSettings.DropStatsOnBack;
             Model.FalseStart = defaultSettings.FalseStart;
+            Model.BuzzerCountdown = defaultSettings.BuzzerCountdown;
             Model.EndQuestionOnRightAnswer = defaultSettings.EndQuestionOnRightAnswer;
             Model.SignalsAfterTimer = defaultSettings.SignalsAfterTimer;
             Model.UsePlayersKeys = defaultSettings.UsePlayersKeys;

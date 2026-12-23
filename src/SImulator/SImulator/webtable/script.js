@@ -1,3 +1,12 @@
+const buzzerCountdown = document.getElementById('buzzerCountdown');
+
+window.chrome.webview.addEventListener('message', function (event) {
+    if (event.data.type === 'buzzerCountdown') {
+        buzzerCountdown.textContent = event.data.seconds || '';
+        buzzerCountdown.hidden = event.data.seconds === 0;
+    }
+});
+
 try {
     sigame.run('reactHost', {
         selectQuestion: function (themeIndex, questionIndex) {
@@ -47,5 +56,7 @@ window.addEventListener('click', function (e) {
 });
 
 window.addEventListener('keydown', function (e) {
-    window.chrome.webview.postMessage({ type: 'keyPressed', key: e.key });
+    if (!e.repeat) {
+        window.chrome.webview.postMessage({ type: 'keyPressed', key: e.key });
+    }
 });

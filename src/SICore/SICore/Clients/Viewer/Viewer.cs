@@ -391,6 +391,13 @@ public class Viewer : MessageHandler, IViewerClient
                     _controller.Try(mparams.Length > 1 && mparams[1] == MessageParams.Try_NotFinished);
                     break;
 
+                case Messages.BuzzerCountdown:
+                    if (mparams.Length > 1 && int.TryParse(mparams[1], out var seconds))
+                    {
+                        _controller.OnBuzzerCountdown(seconds);
+                    }
+                    break;
+
                 case Messages.EndTry:
                     if (mparams.Length > 1)
                     {

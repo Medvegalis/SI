@@ -9,8 +9,28 @@
 		<script defer="defer" src="main.js"></script>
 		<script defer="defer" src="script.js"></script>
 		<link rel="stylesheet" href="style.css">
+		<style>
+			#buzzerCountdown {
+				position: fixed;
+				inset: 0;
+				z-index: 10000;
+				display: grid;
+				place-items: center;
+				pointer-events: none;
+				background: rgb(0 0 0 / 55%);
+				color: white;
+				font: bold clamp(5rem, 27vmin, 18rem)/1 system-ui, sans-serif;
+				font-variant-numeric: tabular-nums;
+				text-shadow: 0 0.06em 0.12em black;
+			}
+
+			#buzzerCountdown[hidden] {
+				display: none;
+			}
+		</style>
 	</head>
 	<body>
 		<div id="reactHost"></div>
+		<div id="buzzerCountdown" hidden aria-live="polite"></div>
 	</body>
 </html>

@@ -202,5 +202,10 @@ public enum Tasks
     /// <summary>
     /// Автоматическая игра
     /// </summary>
-    AutoGame
+    AutoGame,
+
+    /// <summary>
+    /// Advances a local buzzer countdown by one second.
+    /// </summary>
+    BuzzerCountdown
 }

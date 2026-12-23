@@ -55,6 +55,8 @@ internal sealed class BoardWindow : Window
         }
 
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, (_, e) => KeyboardHub.OnKeyUp(e.Key), RoutingStrategies.Tunnel);
+        Deactivated += (_, _) => KeyboardHub.ClearPressedKeys();
         Closing += (_, e) => e.Cancel = !_canClose;
     }
 
@@ -154,6 +156,6 @@ internal sealed class BoardWindow : Window
             return;
         }
 
-        e.Handled = KeyboardHub.OnKeyPressed(e.Key);
+        e.Handled = KeyboardHub.OnKeyDown(e.Key);
     }
 }

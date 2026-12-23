@@ -12,13 +12,11 @@ public interface ICommandExecutor
 
     void Cancel();
 
-<<<<<<< Updated upstream
-    void AskPressButton();
-=======
+    void AskPressButton() { }
+
     /// <summary>
     /// Notifies the command executor whether player buttons may currently accept presses.
     /// </summary>
     /// <param name="canPress">Whether buttons are armed.</param>
     void SetButtonsEnabled(bool canPress) { }
->>>>>>> Stashed changes
 }

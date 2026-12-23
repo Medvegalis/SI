@@ -42,7 +42,8 @@ public static class GameRunner
         Uri? packageSource,
         string? gameName = null,
         IPackageStatisticsProvider? packageStatisticsProvider = null,
-        bool hiddenPlayers = false)
+        bool hiddenPlayers = false,
+        bool buzzerCountdown = false)
     {
         var gameState = new GameState(
             gameHost,
@@ -57,6 +58,7 @@ public static class GameRunner
             HostName = roomSettings.IsAutomatic ? null : roomSettings.HostName,
             GameName = gameName ?? "",
             HiddenPersons = hiddenPlayers,
+            BuzzerCountdown = buzzerCountdown,
         };
 
         var localizer = new Localizer(language);

@@ -103,6 +103,10 @@ internal sealed class GameController : IPersonController
 
     public void EndTry(string text)
     {
+        if (GameViewModel.UsesBuzzerCountdown)
+        {
+            GameViewModel.State = QuestionState.Normal;
+        }
         GameViewModel.PresentationController.StopTimer();
 
         if (text == "A")
@@ -220,6 +224,10 @@ internal sealed class GameController : IPersonController
 
     public void OnQuestionStart(string typeName, bool isDefaultType)
     {
+        if (GameViewModel.UsesBuzzerCountdown)
+        {
+            GameViewModel.OnQuestionStart();
+        }
         GameViewModel.StartButtons(); // Buttons are activated in advance for false starts to work
 
         if (isDefaultType)
@@ -232,6 +240,11 @@ internal sealed class GameController : IPersonController
 
     public void OnQuestionEnd() 
     {
+        if (GameViewModel.UsesBuzzerCountdown)
+        {
+            GameViewModel.CancelBuzzerCountdown();
+            GameViewModel.State = QuestionState.Normal;
+        }
         GameViewModel.ContentItems = [];
     }
 
@@ -326,6 +339,17 @@ internal sealed class GameController : IPersonController
                 {
                     GameViewModel.StopQuestionTimerNew();
                 }
+                else if (GameViewModel.UsesBuzzerCountdown)
+                {
+                    if (timerCommand == "PAUSE")
+                    {
+                        GameViewModel.PauseManagedQuestionTimer();
+                    }
+                    else if (timerCommand == "RESUME")
+                    {
+                        GameViewModel.ResumeManagedQuestionTimer();
+                    }
+                }
 
                 break;
 
@@ -355,10 +379,7 @@ internal sealed class GameController : IPersonController
         throw new NotImplementedException();
     }
 
-    public void Resume()
-    {
-        throw new NotImplementedException();
-    }
+    public void Resume() => GameViewModel.PresentationController.ResumeMedia();
 
     public void SelectQuestion() => GameViewModel.PresentationController.AskToSelectQuestion();
 
@@ -419,8 +440,13 @@ internal sealed class GameController : IPersonController
     public void Try(bool questionNotFinished)
     {
         GameViewModel.AskAnswerButton();
-        GameViewModel.StartQuestionTimer();
+        if (!GameViewModel.UsesBuzzerCountdown)
+        {
+            GameViewModel.StartQuestionTimer();
+        }
     }
+
+    public void OnBuzzerCountdown(int seconds) => GameViewModel.SetBuzzerCountdown(seconds);
 
     public void OnQuestionAnswers(string[] right, string[] wrong)
     {

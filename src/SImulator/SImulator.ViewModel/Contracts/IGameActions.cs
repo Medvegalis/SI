@@ -39,5 +39,7 @@ public interface IGameActions : IDisposable
 
     void PressButton() { }
 
+    void PressLocalButton(int playerIndex) { }
+
     void InformSkippedThemes() { }
 }

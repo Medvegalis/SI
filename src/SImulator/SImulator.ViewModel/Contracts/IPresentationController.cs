@@ -132,6 +132,11 @@ public interface IPresentationController : IDisposable
 
     void BeginPressButton();
 
+    /// <summary>
+    /// Shows the remaining countdown seconds, or clears the countdown at zero.
+    /// </summary>
+    void SetBuzzerCountdown(int seconds) { }
+
     bool OnQuestionContent(
         IReadOnlyCollection<ContentItem> content,
         Func<ContentItem, string?> tryGetMediaUri,

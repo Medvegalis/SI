@@ -18,6 +18,8 @@ namespace SICore;
 /// </summary>
 public sealed class GameState : Data
 {
+    internal bool BuzzerCountdown { get; init; }
+
     /// <summary>
     /// Game host.
     /// </summary>

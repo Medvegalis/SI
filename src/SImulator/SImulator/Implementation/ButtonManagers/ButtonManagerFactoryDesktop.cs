@@ -12,7 +12,7 @@ internal sealed class ButtonManagerFactoryDesktop : ButtonManagerFactory
     public override async Task<IButtonManager?> CreateAsync(AppSettings settings, IButtonManagerListener buttonManagerListener, IPlatformService platformService) =>
         settings.UsePlayersKeys switch
         {
-            PlayerKeysModes.Keyboard => new KeyboardHook(buttonManagerListener),
+            PlayerKeysModes.Keyboard => new KeyboardHook(buttonManagerListener, settings.BuzzerCountdown),
             PlayerKeysModes.Joystick => new JoystickListener(buttonManagerListener),
             PlayerKeysModes.EspButtons => new CustomEspButtonHook(settings.ComPort, buttonManagerListener),
             PlayerKeysModes.Com => new ComButtonManager(settings.ComPort, buttonManagerListener),

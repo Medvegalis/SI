@@ -272,6 +272,9 @@
   <data name="ExternalButtonsHint" xml:space="preserve">
     <value>В данном режиме используются кнопки, не подключённые к программе (независимые устройства, хлопки и т.д.). Программа показывает рамку в момент, когда можно нажимать (при игре с фальстартами)</value>
   </data>
+  <data name="BuzzerCountdown" xml:space="preserve">
+    <value>Показывать 3-секундный отсчёт перед открытием кнопок</value>
+  </data>
   <data name="FalseStartGame" xml:space="preserve">
     <value>Игра с фальстартами</value>
   </data>

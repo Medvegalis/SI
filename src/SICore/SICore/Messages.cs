@@ -214,6 +214,11 @@ public static class Messages
     public const string FalseStart = "FALSESTART";
 
     /// <summary>
+    /// Reports the remaining seconds before locally managed buzzers open.
+    /// </summary>
+    public const string BuzzerCountdown = "BUZZERCOUNTDOWN";
+
+    /// <summary>
     /// Начало размышления над финальным вопросом
     /// </summary>
     public const string FinalThink = "FINALTHINK";

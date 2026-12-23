@@ -21,6 +21,8 @@ public partial class MainWindow : Window
         var version = typeof(MainWindow).Assembly.GetName().Version;
         Title = $"SImulator {version?.ToString(3)} (preview)";
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, (_, e) => KeyboardHub.OnKeyUp(e.Key), RoutingStrategies.Tunnel);
+        Deactivated += (_, _) => KeyboardHub.ClearPressedKeys();
         Closing += OnClosing;
     }
 
@@ -42,7 +44,7 @@ public partial class MainWindow : Window
 
         if (e.Source is not TextBox)
         {
-            e.Handled = KeyboardHub.OnKeyPressed(e.Key);
+            e.Handled = KeyboardHub.OnKeyDown(e.Key);
         }
     }
 

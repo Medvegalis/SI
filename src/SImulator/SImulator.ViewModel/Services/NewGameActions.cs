@@ -15,18 +15,21 @@ internal sealed class NewGameActions : IGameActions, ITaskRunHandler<Model.Tasks
     private readonly PersonState _state;
     private readonly Func<string, bool, GameRole, string?, AuthenticationResult> _join;
     private readonly Func<Message, ValueTask> _onMessageReceivedAsync;
+    private readonly Func<int, ValueTask> _pressLocalButtonAsync;
     private readonly TaskRunner<Model.Tasks> _taskRunner;
 
     public NewGameActions(
         PersonActions viewerActions,
         PersonState state,
         Func<string, bool, GameRole, string?, AuthenticationResult> join,
-        Func<Message, ValueTask> onMessageReceivedAsync)
+        Func<Message, ValueTask> onMessageReceivedAsync,
+        Func<int, ValueTask> pressLocalButtonAsync)
     {
         _actions = viewerActions;
         _state = state;
         _join = join;
         _onMessageReceivedAsync = onMessageReceivedAsync;
+        _pressLocalButtonAsync = pressLocalButtonAsync;
         _taskRunner = new TaskRunner<Model.Tasks>(this);
     }
 
@@ -87,6 +90,8 @@ internal sealed class NewGameActions : IGameActions, ITaskRunHandler<Model.Tasks
     public void SetPause(bool isPaused) => _actions.Pause(isPaused);
 
     public void PressButton() => _actions.PressButton(null);
+
+    public async void PressLocalButton(int playerIndex) => await _pressLocalButtonAsync(playerIndex);
 
     public void Dispose()
     {

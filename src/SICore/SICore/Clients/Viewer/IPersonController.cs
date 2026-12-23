@@ -60,6 +60,11 @@ public interface IPersonController
     void Try(bool questionNotFinished) { }
 
     /// <summary>
+    /// Reports the remaining seconds before locally managed buzzers open.
+    /// </summary>
+    void OnBuzzerCountdown(int seconds) { }
+
+    /// <summary>
     /// Жать уже нельзя
     /// </summary>
     void EndTry(string text);

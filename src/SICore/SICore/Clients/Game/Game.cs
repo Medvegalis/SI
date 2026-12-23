@@ -1973,7 +1973,7 @@ public sealed class Game : MessageHandler
                 break;
 
             case MoveDirections.Next:
-                if (_state.MoveNextBlocked)
+                if (_state.MoveNextBlocked || _controller.IsBuzzerCountingDown)
                 {
                     return;
                 }
@@ -2574,6 +2574,29 @@ public sealed class Game : MessageHandler
             return;
         }
 
+        ProcessButtonPress(answererIndex, pressDurationMs);
+    }
+
+    /// <summary>
+    /// Receives a press from a local SImulator button assigned to a player seat.
+    /// </summary>
+    /// <param name="playerIndex">The zero-based player seat.</param>
+    public ValueTask PressLocalButtonAsync(int playerIndex) =>
+        _state.TaskLock.WithLockAsync(() =>
+        {
+            if (_state.BuzzerCountdown
+                && !_state.TInfo.Pause
+                && _state.Decision == DecisionType.Pressing
+                && playerIndex >= 0
+                && playerIndex < _state.Players.Count
+                && _state.Players[playerIndex].CanPress)
+            {
+                ProcessButtonPress(playerIndex, -1);
+            }
+        });
+
+    private void ProcessButtonPress(int answererIndex, int pressDurationMs)
+    {
         var buttonPressMode = _state.Rules.ButtonPressMode;
 
         switch (buttonPressMode)

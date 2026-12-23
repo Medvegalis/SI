@@ -464,7 +464,15 @@ public sealed class MainViewModel : INotifyPropertyChanged, IButtonManagerListen
 
             Game = game;
 
-            await game.StartAsync(_buttonManager);
+            if (_buttonManager != null)
+            {
+                var setupButtonManager = _buttonManager;
+                _buttonManager = null;
+                setupButtonManager.Stop();
+                await setupButtonManager.DisposeAsync();
+            }
+
+            await game.StartAsync();
 
             game.Error += ShowError;
             game.RequestStop += Game_RequestStop;
@@ -602,7 +610,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IButtonManagerListen
            [],
            avatarHelper,
            null,
-           null);
+           null,
+           buzzerCountdown: Settings.BuzzerCountdown);
 
         var client = new Client("HOST");
         var actions = new PersonActions(client);
@@ -613,8 +622,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IButtonManagerListen
         var host = new Showman(client, gameController, actions, state);
         var handler = new PresentationHandler(client, presentationController);
 
-        client.ConnectTo(node);
-
         // TODO: consider using Join() method
         game.ClientData.BeginUpdatePersons("Add human host");
 
@@ -622,9 +629,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IButtonManagerListen
 
         game.ClientData.EndUpdatePersons();
 
-        game.Run();
-
-        var gameActions = new NewGameActions(actions, state, game.Authenticate, game.OnMessageReceivedAsync);
+        var gameActions = new NewGameActions(actions, state, game.Authenticate, game.OnMessageReceivedAsync, game.PressLocalButtonAsync);
 
         IGameLogger gameLogger;
 
@@ -648,6 +653,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IButtonManagerListen
             true);
 
         gameController.GameViewModel = gameViewModel;
+        client.ConnectTo(node);
+        game.Run();
 
         return gameViewModel;
     }

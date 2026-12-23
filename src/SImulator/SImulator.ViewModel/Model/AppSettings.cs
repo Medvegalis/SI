@@ -432,6 +432,25 @@ public sealed class AppSettings : INotifyPropertyChanged
         }
     }
 
+    private bool _buzzerCountdown;
+
+    /// <summary>
+    /// Show a three-second countdown before the player buttons open.
+    /// </summary>
+    [DefaultValue(false)]
+    public bool BuzzerCountdown
+    {
+        get => _buzzerCountdown;
+        set
+        {
+            if (_buzzerCountdown != value)
+            {
+                _buzzerCountdown = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     private bool _falseStartMultimedia = true;
 
     /// <summary>

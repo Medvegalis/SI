@@ -112,8 +112,7 @@ internal sealed class QuestionPlayHandler : IQuestionEnginePlayHandler
         }
 
         _state.AnswerMode = StepParameterValues.AskAnswerMode_Button;
-        _controller.OnButtonPressStart();
-        return false;
+        return _controller.OnButtonPressStart();
     }
 
     public bool OnRightAnswer()

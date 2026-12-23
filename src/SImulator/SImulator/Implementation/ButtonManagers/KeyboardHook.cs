@@ -4,6 +4,7 @@ using SImulator.ViewModel;
 using SImulator.ViewModel.ButtonManagers;
 using SImulator.ViewModel.Core;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -19,14 +20,22 @@ internal sealed class KeyboardHook : ButtonManagerBase
 {
     private IntPtr _hookPtr = IntPtr.Zero;
     private readonly Win32.LowLevelKeyboardProcDelegate _callbackPtr;
+    private readonly bool _requireFreshPress;
+    private readonly HashSet<int> _pressedKeys = new();
 
-    public KeyboardHook(IButtonManagerListener buttonManagerListener) : base(buttonManagerListener)
+    public KeyboardHook(IButtonManagerListener buttonManagerListener, bool requireFreshPress) : base(buttonManagerListener)
     {
         _callbackPtr = new Win32.LowLevelKeyboardProcDelegate(KeyboardHookHandler);
+        _requireFreshPress = requireFreshPress;
     }
 
     public override bool Start()
     {
+        if (_hookPtr != IntPtr.Zero)
+        {
+            return true;
+        }
+
         using (var process = Process.GetCurrentProcess())
         using (var module = process.MainModule)
         {
@@ -49,6 +58,7 @@ internal sealed class KeyboardHook : ButtonManagerBase
 
     public override void Stop()
     {
+        _pressedKeys.Clear();
         if (_hookPtr != IntPtr.Zero)
         {
             var result = Win32.UnhookWindowsHookEx(_hookPtr);
@@ -70,6 +80,25 @@ internal sealed class KeyboardHook : ButtonManagerBase
 
     private IntPtr KeyboardHookHandler(int nCode, IntPtr wParam, ref Win32.KBDLLHOOKSTRUCT lParam)
     {
+        if (nCode < 0)
+        {
+            return Win32.CallNextHookEx(_hookPtr, nCode, wParam, ref lParam);
+        }
+
+        if (_requireFreshPress)
+        {
+            if (lParam.flags.HasFlag(Win32.KBDLLHOOKSTRUCTFlags.LLKHF_UP))
+            {
+                _pressedKeys.Remove(lParam.vkCode);
+                return Win32.CallNextHookEx(_hookPtr, nCode, wParam, ref lParam);
+            }
+
+            if (!_pressedKeys.Add(lParam.vkCode))
+            {
+                return Win32.CallNextHookEx(_hookPtr, nCode, wParam, ref lParam);
+            }
+        }
+
         var key = KeyInterop.KeyFromVirtualKey(lParam.vkCode);
 
         if (Listener.OnKeyPressed((GameKey)key))

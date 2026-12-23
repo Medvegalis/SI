@@ -49,6 +49,14 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
     private readonly Timer _roundTimer;
     private readonly Timer _questionTimer;
     private readonly Timer _thinkingTimer;
+    private readonly bool _useBuzzerCountdown;
+    internal bool UsesBuzzerCountdown => _useBuzzerCountdown;
+    private readonly object _buzzerCountdownLock = new();
+    private CancellationTokenSource? _buzzerTick;
+    private Action? _onBuzzersOpen;
+    private TimeSpan _buzzerTickRemaining;
+    private long _buzzerTickStarted;
+    private volatile int _buzzerCountdown;
 
     private bool _timerStopped;
     private bool _mediaStopped;
@@ -625,6 +633,22 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
     {
         PresentationController.SetPause(IsPaused, QuestionTime * 10);
 
+        lock (_buzzerCountdownLock)
+        {
+            if (_onBuzzersOpen != null)
+            {
+                if (IsPaused && _buzzerTick != null)
+                {
+                    _buzzerTickRemaining -= Stopwatch.GetElapsedTime(_buzzerTickStarted);
+                    StopBuzzerTick();
+                }
+                else if (!IsPaused && _buzzerTick == null)
+                {
+                    ScheduleBuzzerTick();
+                }
+            }
+        }
+
         if (IsPaused && ActiveQuestionCommand == StopQuestionTimer)
         {
             _questionTimer.Change(Timeout.Infinite, Timeout.Infinite);
@@ -679,6 +703,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         _presentationHandler = presentationHandler;
         _platformService = platformService;
         _managed = managed;
+        _useBuzzerCountdown = settings.Model.BuzzerCountdown;
 
         LocalInfo = new TableInfoViewModel();
         Players = new ObservableCollection<PlayerInfo>();
@@ -1045,7 +1070,6 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
         var player = (PlayerInfo)sender;
 
-<<<<<<< Updated upstream
         if (e.PropertyName == nameof(PlayerInfo.Name) && !ManagedMode)
         {
             var uniqueName = GetUniqueName(string.IsNullOrWhiteSpace(player.Name) ? (Players.IndexOf(player) + 1).ToString() : player.Name, player);
@@ -1057,8 +1081,6 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
             }
         }
 
-=======
->>>>>>> Stashed changes
         PresentationController.UpdatePlayerInfo(Players.IndexOf(player), player, e.PropertyName);
 
         _buttonManager?.OnPlayersChanged();
@@ -1203,9 +1225,17 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     #region Command handlers
 
-    private void NextRound_Executed(object? arg) => _gameActions.MoveNextRound();
+    private void NextRound_Executed(object? arg)
+    {
+        CancelBuzzerCountdown();
+        _gameActions.MoveNextRound();
+    }
 
-    private void PreviousRound_Executed(object? arg) => _gameActions.MoveBackRound();
+    private void PreviousRound_Executed(object? arg)
+    {
+        CancelBuzzerCountdown();
+        _gameActions.MoveBackRound();
+    }
 
     private void RunRoundTimer_Executed(object? arg)
     {
@@ -1421,16 +1451,9 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         }
     }
 
-    internal async Task StartAsync(IButtonManager buttonManager)
+    internal async Task StartAsync()
     {
-<<<<<<< Updated upstream
         _buttonManager = await _platformService.ButtonManagerFactory.CreateAsync(Settings.Model, this, _platformService);
-=======
-        buttonManager?.Stop();
-        buttonManager?.DisposeAsync();
-
-        _buttonManager = await PlatformManager.Instance.ButtonManagerFactory.CreateAsync(Settings.Model, this, _platformService);
->>>>>>> Stashed changes
 
         _buttonManager?.Start();
         if (_buttonManager != null && _buttonManager.ArePlayersManaged())
@@ -1526,6 +1549,11 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
     {
         try
         {
+            if (_managed && _buzzerCountdown > 0)
+            {
+                return;
+            }
+
             if (IsPaused)
             {
                 IsPaused = false;
@@ -1816,6 +1844,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     private void ClearState()
     {
+        CancelBuzzerCountdown();
         StopQuestionTimer_Executed(0);
         StopThinkingTimer_Executed(0);
 
@@ -1918,6 +1947,20 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     private void ReturnToQuestion()
     {
+        if (_useBuzzerCountdown && _previousState == QuestionState.Pressing)
+        {
+            UnselectPlayer();
+
+            if (_mediaStopped)
+            {
+                RunMediaTimer_Executed(null);
+                PresentationController.ResumeMedia();
+            }
+
+            AskAnswerButton(_timerStopped ? () => RunQuestionTimer_Executed(null) : null);
+            return;
+        }
+
         State = _previousState;
 
         if (_timerStopped)
@@ -1944,8 +1987,11 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
             return;
         }
 
+        _isDisposed = true;
+
         try
         {
+            CancelBuzzerCountdown();
             PresentationController.Dispose();
 
             StopRoundTimer.Execute(null);
@@ -1981,7 +2027,6 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
             _platformService.ShowMessage(string.Format(Resources.GameEndingError, exc.Message));
         }
 
-        _isDisposed = true;
     }
 
     internal void OnThemeSelected(int themeIndex)
@@ -2145,10 +2190,14 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     public bool OnKeyPressed(GameKey key)
     {
-        //var index = Settings.Model.PlayerKeys2.IndexOf(key);
-        int index = (int)key;
+        var index = (int)key;
+        if (Settings.Model.UsePlayersKeys is PlayerKeysModes.Keyboard or PlayerKeysModes.Joystick)
+        {
+            var bindings = Settings.Model.PlayerKeys2;
+            index = bindings.Count > 0 ? bindings.IndexOf(key) : PlatformManager.Instance.GetKeyNumber(key);
+        }
 
-        if (index == -1 || index >= Players.Count)
+        if (index < 0 || index >= Players.Count)
         {
             return false;
         }
@@ -2226,16 +2275,32 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     private bool ProcessPlayerPress(int index, PlayerInfo player)
     {
-<<<<<<< Updated upstream
+        if (_buzzerCountdown > 0)
+        {
+            if (Settings.Model.FalseStart && !IsPaused && !_selectedPlayers.Contains(player))
+            {
+                player.BlockedTime = DateTime.Now;
+            }
+
+            return false;
+        }
+
         if (_managed)
         {
+            if (_useBuzzerCountdown)
+            {
+                if (IsPaused || _state != QuestionState.Pressing || IsButtonBlocked(player))
+                {
+                    return false;
+                }
+
+                _gameActions.PressLocalButton(index);
+                return true;
+            }
+
             _gameActions.PressButton();
             return true;
         }
-=======
-        Debug.WriteLine(
-    $"PRESS {player.Name} {DateTime.Now:HH:mm:ss.fff} Thread:{Environment.CurrentManagedThreadId}");
->>>>>>> Stashed changes
 
         // The player has pressed already
         if (_selectedPlayers.Contains(player) || IsPaused)
@@ -2261,7 +2326,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         }
 
         // Player is blocked
-        if (player.BlockedTime.HasValue && DateTime.Now.Subtract(player.BlockedTime.Value).TotalSeconds < Settings.Model.BlockingTime)
+        if (IsButtonBlocked(player))
         {
             return false;
         }
@@ -2307,6 +2372,9 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         return true;
     }
 
+    private bool IsButtonBlocked(PlayerInfo player) =>
+        player.BlockedTime is DateTime lastPress && (DateTime.Now - lastPress).TotalSeconds < Settings.Model.BlockingTime;
+
     private async void BlockNextButtonForAWhile()
     {
         if (!_next.CanBeExecuted)
@@ -2341,6 +2409,11 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
                 if (Settings.Model.ShowQuestionBorder)
                 {
                     PresentationController.BeginPressButton();
+                    _buttonManager?.TryGetCommandExecutor()?.AskPressButton();
+                }
+
+                if (_useBuzzerCountdown && !Settings.Model.ShowQuestionBorder)
+                {
                     _buttonManager?.TryGetCommandExecutor()?.AskPressButton();
                 }
                 break;
@@ -2447,10 +2520,129 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         UI.Execute(() => _buttonManager.Stop(), exc => OnError(exc.Message));
     }
 
-    internal void AskAnswerButton() => State = QuestionState.Pressing;
+    internal void AskAnswerButton(Action? onOpen = null)
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        if (!_useBuzzerCountdown || _managed || State == QuestionState.Pressing)
+        {
+            onOpen?.Invoke();
+            State = QuestionState.Pressing;
+            return;
+        }
+
+        lock (_buzzerCountdownLock)
+        {
+            if (_onBuzzersOpen != null)
+            {
+                _onBuzzersOpen += onOpen;
+                return;
+            }
+
+            _onBuzzersOpen = () =>
+            {
+                onOpen?.Invoke();
+                State = QuestionState.Pressing;
+            };
+            SetBuzzerCountdown(3);
+            _buzzerTickRemaining = TimeSpan.FromSeconds(1);
+
+            if (!IsPaused)
+            {
+                ScheduleBuzzerTick();
+            }
+        }
+    }
+
+    internal void SetBuzzerCountdown(int seconds)
+    {
+        if (_buzzerCountdown == seconds || (_isDisposed && seconds > 0))
+        {
+            return;
+        }
+
+        _buzzerCountdown = seconds;
+        if (_managed && seconds > 0)
+        {
+            State = QuestionState.Normal;
+        }
+
+        PresentationController.SetBuzzerCountdown(seconds);
+    }
+
+    private void ScheduleBuzzerTick()
+    {
+        _buzzerTick = new CancellationTokenSource();
+        _buzzerTickStarted = Stopwatch.GetTimestamp();
+        _ = RunBuzzerTickAsync(_buzzerTick.Token, _buzzerTickRemaining);
+    }
+
+    private async Task RunBuzzerTickAsync(CancellationToken token, TimeSpan delay)
+    {
+        try
+        {
+            await Task.Delay(delay > TimeSpan.Zero ? delay : TimeSpan.Zero, token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        UI.Execute(() =>
+        {
+            lock (_buzzerCountdownLock)
+            {
+                if (token.IsCancellationRequested || IsPaused || _onBuzzersOpen == null)
+                {
+                    return;
+                }
+
+                StopBuzzerTick();
+                if (_buzzerCountdown == 1)
+                {
+                    var open = _onBuzzersOpen;
+                    _onBuzzersOpen = null;
+                    try
+                    {
+                        open();
+                    }
+                    finally
+                    {
+                        SetBuzzerCountdown(0);
+                    }
+                    return;
+                }
+
+                SetBuzzerCountdown(_buzzerCountdown - 1);
+                _buzzerTickRemaining = TimeSpan.FromSeconds(1);
+                ScheduleBuzzerTick();
+            }
+        }, exc => OnError(exc.Message), token);
+    }
+
+    private void StopBuzzerTick()
+    {
+        _buzzerTick?.Cancel();
+        _buzzerTick?.Dispose();
+        _buzzerTick = null;
+    }
+
+    internal void CancelBuzzerCountdown()
+    {
+        lock (_buzzerCountdownLock)
+        {
+            StopBuzzerTick();
+            _onBuzzersOpen = null;
+            SetBuzzerCountdown(0);
+        }
+    }
 
     internal void OnQuestionStart()
     {
+        CancelBuzzerCountdown();
         State = QuestionState.Normal;
         _previousState = QuestionState.Normal;
 
@@ -2770,4 +2962,8 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
         _questionTimer.Change(Timeout.Infinite, Timeout.Infinite);
     }
+
+    internal void PauseManagedQuestionTimer() => _questionTimer.Change(Timeout.Infinite, Timeout.Infinite);
+
+    internal void ResumeManagedQuestionTimer() => _questionTimer.Change(1000, 1000);
 }
