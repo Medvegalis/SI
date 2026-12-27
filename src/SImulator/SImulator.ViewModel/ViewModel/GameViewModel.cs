@@ -119,6 +119,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
     }
 
     private readonly List<PlayerInfo> _selectedPlayers = new();
+    private readonly HashSet<PlayerInfo> _playersWithWrongAnswers = new();
 
     private string _language = Thread.CurrentThread.CurrentUICulture.Name;
 
@@ -214,6 +215,9 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
     public IList<PlayerInfo> Players { get; }
 
     public IEnumerable<PlayerInfo> GamePlayers => Players;
+
+    /// <inheritdoc />
+    public bool IsBuzzerExcluded(PlayerInfo player) => _playersWithWrongAnswers.Contains(player);
 
     private Func<bool>? _continuation = null;
 
@@ -847,6 +851,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
             _gameLogger.Write("{0} -{1}", player.Name, substract);
             PresentationController.PlayerIsWrong(Players.IndexOf(player));
+            ExcludePlayerFromBuzzer(player);
 
             if (IsCommonPrice)
             {
@@ -1850,6 +1855,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
         StopButtons();
 
+        _playersWithWrongAnswers.Clear();
         UnselectPlayer();
         _selectedPlayers.Clear();
 
@@ -2275,6 +2281,11 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     private bool ProcessPlayerPress(int index, PlayerInfo player)
     {
+        if (IsBuzzerExcluded(player))
+        {
+            return false;
+        }
+
         if (_buzzerCountdown > 0)
         {
             if (Settings.Model.FalseStart && !IsPaused && !_selectedPlayers.Contains(player))
@@ -2647,10 +2658,28 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         _previousState = QuestionState.Normal;
 
         _isQuestion = true;
+        ResetBuzzerExclusions();
 
         foreach (var player in Players)
         {
             player.Answer = "";
+        }
+    }
+
+    internal void ResetBuzzerExclusions()
+    {
+        if (_playersWithWrongAnswers.Count > 0)
+        {
+            _playersWithWrongAnswers.Clear();
+            _buttonManager?.OnPlayersChanged();
+        }
+    }
+
+    internal void ExcludePlayerFromBuzzer(PlayerInfo player)
+    {
+        if (_playersWithWrongAnswers.Add(player))
+        {
+            _buttonManager?.OnPlayersChanged();
         }
     }
 

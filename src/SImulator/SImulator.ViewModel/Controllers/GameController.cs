@@ -162,6 +162,14 @@ internal sealed class GameController : IPersonController
         throw new NotImplementedException();
     }
 
+    public void OnPersonScoreChanged(int playerIndex, bool isRight, int score)
+    {
+        if (!isRight && playerIndex >= 0 && playerIndex < GameViewModel.Players.Count)
+        {
+            GameViewModel.ExcludePlayerFromBuzzer(GameViewModel.Players[playerIndex]);
+        }
+    }
+
     public void OnPlayerAnswer(int playerIndex, string answer)
     {
         GameViewModel.ShowmanReplic = $"{GameViewModel.Players[playerIndex].Name}: {answer}";
@@ -227,6 +235,10 @@ internal sealed class GameController : IPersonController
         if (GameViewModel.UsesBuzzerCountdown)
         {
             GameViewModel.OnQuestionStart();
+        }
+        else
+        {
+            GameViewModel.ResetBuzzerExclusions();
         }
         GameViewModel.StartButtons(); // Buttons are activated in advance for false starts to work
 

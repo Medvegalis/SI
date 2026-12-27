@@ -18,6 +18,11 @@ public interface IButtonManagerListener
     /// </summary>
     IEnumerable<PlayerInfo> GamePlayers { get; }
 
+    /// <summary>
+    /// Whether the player is locked out for the current question.
+    /// </summary>
+    bool IsBuzzerExcluded(PlayerInfo player) => false;
+
     bool OnKeyPressed(GameKey key);
 
     bool OnPlayerPressed(PlayerInfo player);

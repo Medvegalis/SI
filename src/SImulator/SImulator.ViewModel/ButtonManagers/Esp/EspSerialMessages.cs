@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SImulator.ViewModel.ButtonManagers.Esp;
 
@@ -104,6 +105,12 @@ public sealed class EspPlayerStateMessage
     public int Sum { get; init; }
 
     public bool Selected { get; init; }
+
+    /// <summary>
+    /// Whether the player is locked out for the current question.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Excluded { get; init; }
 }
 
 /// <summary>

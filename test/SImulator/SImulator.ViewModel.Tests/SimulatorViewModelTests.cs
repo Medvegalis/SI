@@ -36,12 +36,14 @@ public sealed class SimulatorViewModelTests
         _appSettings.FalseStart = falseStart;
         _appSettings.BlockingTime = 10;
         _appSettings.GameMode = GameModes.Sport;
-        _appSettings.PlayerCount = 2;
+        _appSettings.PlayerCount = 3;
         _appSettings.UsePlayersKeys = PlayerKeysModes.Keyboard;
         var firstKey = (GameKey)70;
         var secondKey = (GameKey)71;
+        var thirdKey = (GameKey)72;
         _appSettings.PlayerKeys2.Add(firstKey);
         _appSettings.PlayerKeys2.Add(secondKey);
+        _appSettings.PlayerKeys2.Add(thirdKey);
         _appSettings.ShowQuestionBorder = true;
         var main = new MainViewModel(_appSettings, _platformManager) { PackageSource = new TestPackageSource() };
         await main.Start.ExecuteAsync(null);
@@ -78,8 +80,14 @@ public sealed class SimulatorViewModelTests
             Assert.That(board.Commands.Count(command => command == "BuzzerCountdown: 3"), Is.EqualTo(2));
             Assert.That(game.OnKeyPressed(firstKey), Is.False);
 
+            await WaitForCommandAsync(board, "BuzzerCountdown: 0", 2);
+            Assert.That(game.IsBuzzerExcluded(answerer), Is.True);
+            Assert.That(game.OnPlayerPressed(answerer), Is.False);
+            Assert.That(game.IsBuzzerExcluded(game.Players[2]), Is.False);
+            Assert.That(game.OnKeyPressed(thirdKey), Is.True);
+
             game.Back.Execute(null);
-            Assert.That(board.Commands.Count(command => command == "BuzzerCountdown: 0"), Is.EqualTo(2));
+            Assert.That(game.IsBuzzerExcluded(answerer), Is.False);
         }
         finally
         {
@@ -138,10 +146,10 @@ public sealed class SimulatorViewModelTests
     private static async Task WaitForCountdownAsync(TestWebPresentationController board)
         => await WaitForCommandAsync(board, "BuzzerCountdown: 0");
 
-    private static async Task WaitForCommandAsync(TestWebPresentationController board, string command)
+    private static async Task WaitForCommandAsync(TestWebPresentationController board, string command, int occurrences = 1)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(6));
-        while (!board.Commands.Contains(command))
+        while (board.Commands.Count(item => item == command) < occurrences)
         {
             await Task.Delay(30, timeout.Token);
         }

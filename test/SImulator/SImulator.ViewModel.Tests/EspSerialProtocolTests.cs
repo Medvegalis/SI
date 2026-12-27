@@ -176,7 +176,7 @@ public sealed class EspGameStateMessageTests
             SelectedPlayer = 1,
             Players = new[]
             {
-                new EspPlayerStateMessage { Index = 0, Name = "Ana", Sum = 100, Selected = false },
+                new EspPlayerStateMessage { Index = 0, Name = "Ana", Sum = 100, Selected = false, Excluded = true },
                 new EspPlayerStateMessage { Index = 1, Name = "Ben", Sum = 200, Selected = true },
             },
         };
@@ -198,6 +198,8 @@ public sealed class EspGameStateMessageTests
         Assert.That(players[0].GetProperty("name").GetString(), Is.EqualTo("Ana"));
         Assert.That(players[0].GetProperty("sum").GetInt32(), Is.EqualTo(100));
         Assert.That(players[0].GetProperty("selected").GetBoolean(), Is.False);
+        Assert.That(players[0].GetProperty("excluded").GetBoolean(), Is.True);
+        Assert.That(players[1].TryGetProperty("excluded", out _), Is.False);
     }
 
     [Test]

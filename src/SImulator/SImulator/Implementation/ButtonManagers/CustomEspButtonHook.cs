@@ -361,7 +361,9 @@ public sealed class CustomEspButtonHook : ButtonManagerBase, ICommandExecutor
         var index = 0;
         foreach (var player in Listener.GamePlayers)
         {
-            if (player.IsSelected)
+            var excluded = Listener.IsBuzzerExcluded(player);
+            var selected = player.IsSelected && !excluded;
+            if (selected)
             {
                 selectedPlayer = index;
             }
@@ -371,7 +373,8 @@ public sealed class CustomEspButtonHook : ButtonManagerBase, ICommandExecutor
                 Index = index,
                 Name = player.Name,
                 Sum = player.Sum,
-                Selected = player.IsSelected,
+                Selected = selected,
+                Excluded = excluded,
             });
             EspLog.Write($"MSG: {index} {player.Name} {player.Sum}");
             index++;
