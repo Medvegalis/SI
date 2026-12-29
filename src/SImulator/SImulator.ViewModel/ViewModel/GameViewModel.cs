@@ -57,6 +57,8 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
     private TimeSpan _buzzerTickRemaining;
     private long _buzzerTickStarted;
     private volatile int _buzzerCountdown;
+    private (PlayerInfo Player, long Timestamp)? _firstBuzz;
+    private readonly Dictionary<PlayerInfo, long> _buzzTimes = new();
 
     private bool _timerStopped;
     private bool _mediaStopped;
@@ -983,6 +985,10 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
             case nameof(AppSettings.ShowPlayers):
                 PresentationController.UpdateShowPlayers(settings.ShowPlayers);
                 break;
+
+            case nameof(AppSettings.ShowBuzzDeltas):
+                UpdateBuzzDeltas();
+                break;
             
             case nameof(AppSettings.PlaySounds):
                 PresentationController.SetAppSound(settings.PlaySounds);
@@ -1063,7 +1069,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
     private void PlayerInfo_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PlayerInfo.IsSelected))
+        if (e.PropertyName is nameof(PlayerInfo.IsSelected) or nameof(PlayerInfo.BuzzDelta))
         {
             return;
         }
@@ -2011,6 +2017,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
 
             Settings.Model.SIUISettings.PropertyChanged -= Default_PropertyChanged;
             Settings.SIUISettings.PropertyChanged -= Default_PropertyChanged;
+            Settings.Model.PropertyChanged -= Settings_PropertyChanged;
 
             if (_buttonManager != null)
             {
@@ -2279,6 +2286,57 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         }
     }
 
+    private void RecordBuzz(PlayerInfo player, long timestamp)
+    {
+        if (_firstBuzz == null)
+        {
+            _firstBuzz = (player, timestamp);
+            return;
+        }
+
+        if (player != _firstBuzz.Value.Player && _buzzTimes.TryAdd(player, timestamp))
+        {
+            UpdateBuzzDeltas();
+        }
+    }
+
+    private void UpdateBuzzDeltas()
+    {
+        foreach (var player in Players)
+        {
+            if (Settings.Model.ShowBuzzDeltas && _firstBuzz is { } first && player != first.Player
+                && _buzzTimes.TryGetValue(player, out var timestamp) && timestamp >= first.Timestamp)
+            {
+                var elapsed = Stopwatch.GetElapsedTime(first.Timestamp, timestamp);
+                player.BuzzDelta = FormattableString.Invariant($"+{elapsed.TotalSeconds:F3}s");
+            }
+            else
+            {
+                player.BuzzDelta = null;
+            }
+        }
+
+        PresentationController.SetBuzzDeltas(Players.Select(p => p.BuzzDelta).ToArray());
+    }
+
+    private void ResetBuzzDeltas()
+    {
+        _buzzTimes.Clear();
+        if (_firstBuzz != null)
+        {
+            _firstBuzz = null;
+            UpdateBuzzDeltas();
+        }
+    }
+
+    internal void ConfirmManagedBuzz(int index)
+    {
+        var winner = Players[index];
+        _firstBuzz = (winner, _buzzTimes.GetValueOrDefault(winner, Stopwatch.GetTimestamp()));
+        UpdateBuzzDeltas();
+        State = QuestionState.Pressed;
+    }
+
     private bool ProcessPlayerPress(int index, PlayerInfo player)
     {
         if (IsBuzzerExcluded(player))
@@ -2296,8 +2354,20 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
             return false;
         }
 
+        var timestamp = Stopwatch.GetTimestamp();
+        if (_state == QuestionState.Pressed && !IsPaused && _firstBuzz.HasValue
+            && !_selectedPlayers.Contains(player) && !IsButtonBlocked(player))
+        {
+            RecordBuzz(player, timestamp);
+        }
+
         if (_managed)
         {
+            if (_state == QuestionState.Pressing && !IsPaused && !IsButtonBlocked(player))
+            {
+                _buzzTimes.TryAdd(player, timestamp);
+            }
+
             if (_useBuzzerCountdown)
             {
                 if (IsPaused || _state != QuestionState.Pressing || IsButtonBlocked(player))
@@ -2343,6 +2413,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         }
 
         // All checks passed, confirming press
+        RecordBuzz(player, timestamp);
         player.IsSelected = true;
         _selectedPlayer = player;
         _selectedPlayers.Add(_selectedPlayer);
@@ -2417,6 +2488,7 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         switch (_state)
         {
             case QuestionState.Pressing:
+                ResetBuzzDeltas();
                 if (Settings.Model.ShowQuestionBorder)
                 {
                     PresentationController.BeginPressButton();
@@ -2536,6 +2608,11 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         if (_isDisposed)
         {
             return;
+        }
+
+        if (_managed && State == QuestionState.Pressing)
+        {
+            ResetBuzzDeltas();
         }
 
         if (!_useBuzzerCountdown || _managed || State == QuestionState.Pressing)

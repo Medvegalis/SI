@@ -1598,6 +1598,9 @@
                     <CheckBox Margin="0,5,0,0" IsChecked="{Binding SubstractOnWrong}" Content="{x:Static lp:Resources.SubstractOnWrong}" />
                     <CheckBox Margin="5,5,0,0" IsChecked="{Binding PlaySpecials}" Content="{x:Static lp:Resources.PlaySpecials}" />
                     <CheckBox Margin="0,5,0,0" IsChecked="{Binding ShowLostButtonPlayers}" Content="{x:Static lp:Resources.ShowLostButtonPlayers}" />
+                    <CheckBox Margin="0,5,0,0" IsChecked="{Binding ShowBuzzDeltas}">
+                        <TextBlock Text="{x:Static lp:Resources.ShowBuzzDeltas}" TextWrapping="Wrap" />
+                    </CheckBox>
                     <CheckBox Margin="5,5,0,0" IsChecked="{Binding BuzzerCountdown}">
                         <TextBlock Text="{x:Static lp:Resources.BuzzerCountdown}" TextWrapping="Wrap" />
                     </CheckBox>

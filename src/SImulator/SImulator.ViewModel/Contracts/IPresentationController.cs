@@ -137,6 +137,9 @@ public interface IPresentationController : IDisposable
     /// </summary>
     void SetBuzzerCountdown(int seconds) { }
 
+    /// <summary>Displays the latest buzzer times in player order.</summary>
+    void SetBuzzDeltas(string?[] deltas) { }
+
     bool OnQuestionContent(
         IReadOnlyCollection<ContentItem> content,
         Func<ContentItem, string?> tryGetMediaUri,

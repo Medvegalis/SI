@@ -564,6 +564,9 @@
   <data name="Show" xml:space="preserve">
     <value>Показать</value>
   </data>
+  <data name="ShowBuzzDeltas" xml:space="preserve">
+    <value>Показывать задержку нажатия кнопки</value>
+  </data>
   <data name="ShowLostButtonPlayers" xml:space="preserve">
     <value>Показывать игроков, проигравших кнопку</value>
   </data>

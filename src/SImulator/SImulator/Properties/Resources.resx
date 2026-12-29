@@ -563,6 +563,9 @@ By installing and using the Program, you automatically accept this Agreement. Yo
   <data name="Show" xml:space="preserve">
     <value>Show</value>
   </data>
+  <data name="ShowBuzzDeltas" xml:space="preserve">
+    <value>Show buzz delays</value>
+  </data>
   <data name="ShowLostButtonPlayers" xml:space="preserve">
     <value>Show players who lost the button</value>
   </data>

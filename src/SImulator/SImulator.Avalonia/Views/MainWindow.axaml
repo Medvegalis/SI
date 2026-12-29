@@ -150,6 +150,7 @@
             <StackPanel Spacing="8">
                 <TextBlock Text="{x:Static p:Resources.Buttons}" FontSize="18" FontWeight="SemiBold" />
                 <CheckBox Content="{x:Static p:Resources.BuzzerCountdown}" IsChecked="{Binding Settings.BuzzerCountdown}" />
+                <CheckBox Content="{x:Static p:Resources.ShowBuzzDeltas}" IsChecked="{Binding Settings.ShowBuzzDeltas}" />
                 <RadioButton GroupName="keys" Content="{x:Static p:Resources.ButtonTypesNone}" IsChecked="{Binding Settings.UsePlayersKeys, Converter={x:Static v:Converters.Equality}, ConverterParameter={x:Static core:PlayerKeysModes.None}}" />
                 <RadioButton GroupName="keys" Content="{x:Static p:Resources.ButtonTypesExternal}" IsChecked="{Binding Settings.UsePlayersKeys, Converter={x:Static v:Converters.Equality}, ConverterParameter={x:Static core:PlayerKeysModes.External}}" />
                 <RadioButton GroupName="keys" Content="{x:Static p:Resources.ButtonTypesKeyboard}" IsChecked="{Binding Settings.UsePlayersKeys, Converter={x:Static v:Converters.Equality}, ConverterParameter={x:Static core:PlayerKeysModes.Keyboard}}" />

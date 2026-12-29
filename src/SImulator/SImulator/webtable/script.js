@@ -1,9 +1,32 @@
 const buzzerCountdown = document.getElementById('buzzerCountdown');
+const board = document.getElementById('reactHost');
+let buzzDeltas = [];
+
+function showBuzzDeltas() {
+    board.querySelectorAll('.gamePlayers > li').forEach((player, index) => {
+        const name = player.querySelector('.playerInfo .name');
+        if (!name) {
+            return;
+        }
+
+        if (buzzDeltas[index]) {
+            name.dataset.buzzDelta = buzzDeltas[index];
+        } else {
+            delete name.dataset.buzzDelta;
+        }
+    });
+}
+
+// The board can replace player cards when it updates scores or highlights the winner.
+new MutationObserver(showBuzzDeltas).observe(board, { childList: true, subtree: true });
 
 window.chrome.webview.addEventListener('message', function (event) {
     if (event.data.type === 'buzzerCountdown') {
         buzzerCountdown.textContent = event.data.seconds || '';
         buzzerCountdown.hidden = event.data.seconds === 0;
+    } else if (event.data.type === 'buzzDeltas') {
+        buzzDeltas = event.data.deltas;
+        showBuzzDeltas();
     }
 });
 

@@ -694,6 +694,23 @@ public sealed class AppSettings : INotifyPropertyChanged
         }
     }
 
+    private bool _showBuzzDeltas = true;
+
+    /// <summary>Show how late each player buzzed relative to the first press.</summary>
+    [DefaultValue(true)]
+    public bool ShowBuzzDeltas
+    {
+        get => _showBuzzDeltas;
+        set
+        {
+            if (_showBuzzDeltas != value)
+            {
+                _showBuzzDeltas = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     private bool _showLostButtonPlayers = false;
 
     /// <summary>

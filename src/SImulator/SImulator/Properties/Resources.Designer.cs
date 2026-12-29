@@ -1510,6 +1510,15 @@ namespace SImulator.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Show buzz delays.
+        /// </summary>
+        public static string ShowBuzzDeltas {
+            get {
+                return ResourceManager.GetString("ShowBuzzDeltas", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Show players who lost the button.
         /// </summary>
         public static string ShowLostButtonPlayers {

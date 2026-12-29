@@ -36,14 +36,16 @@ public sealed class SimulatorViewModelTests
         _appSettings.FalseStart = falseStart;
         _appSettings.BlockingTime = 10;
         _appSettings.GameMode = GameModes.Sport;
-        _appSettings.PlayerCount = 3;
+        _appSettings.PlayerCount = 4;
         _appSettings.UsePlayersKeys = PlayerKeysModes.Keyboard;
         var firstKey = (GameKey)70;
         var secondKey = (GameKey)71;
         var thirdKey = (GameKey)72;
+        var lateKey = (GameKey)73;
         _appSettings.PlayerKeys2.Add(firstKey);
         _appSettings.PlayerKeys2.Add(secondKey);
         _appSettings.PlayerKeys2.Add(thirdKey);
+        _appSettings.PlayerKeys2.Add(lateKey);
         _appSettings.ShowQuestionBorder = true;
         var main = new MainViewModel(_appSettings, _platformManager) { PackageSource = new TestPackageSource() };
         await main.Start.ExecuteAsync(null);
@@ -76,11 +78,27 @@ public sealed class SimulatorViewModelTests
                 Assert.That(game.OnKeyPressed(secondKey), Is.True);
             }
 
+            Assert.That(answerer.BuzzDelta, Is.Null);
+            Assert.That(game.OnPlayerPressed(answerer), Is.False);
+            Assert.That(answerer.BuzzDelta, Is.Null);
+            await Task.Delay(20);
+            Assert.That(game.OnKeyPressed(lateKey), Is.False);
+            var lateDelta = game.Players[3].BuzzDelta;
+            Assert.That(lateDelta, Does.Match(@"^\+0\.\d{3}s$").And.Not.EqualTo("+0.000s"));
+            Assert.That(game.OnKeyPressed(lateKey), Is.False);
+            Assert.That(game.Players[3].BuzzDelta, Is.EqualTo(lateDelta));
+            _appSettings.ShowBuzzDeltas = false;
+            Assert.That(game.Players.Select(p => p.BuzzDelta), Is.All.Null);
+            _appSettings.ShowBuzzDeltas = true;
+            Assert.That(game.Players[3].BuzzDelta, Is.EqualTo(lateDelta));
+
             game.SubtractStake.Execute(answerer);
+            Assert.That(game.Players[3].BuzzDelta, Is.EqualTo(lateDelta));
             Assert.That(board.Commands.Count(command => command == "BuzzerCountdown: 3"), Is.EqualTo(2));
             Assert.That(game.OnKeyPressed(firstKey), Is.False);
 
             await WaitForCommandAsync(board, "BuzzerCountdown: 0", 2);
+            Assert.That(game.Players.Select(p => p.BuzzDelta), Is.All.Null);
             Assert.That(game.IsBuzzerExcluded(answerer), Is.True);
             Assert.That(game.OnPlayerPressed(answerer), Is.False);
             Assert.That(game.IsBuzzerExcluded(game.Players[2]), Is.False);

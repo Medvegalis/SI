@@ -103,7 +103,11 @@ internal sealed class GameController : IPersonController
 
     public void EndTry(string text)
     {
-        if (GameViewModel.UsesBuzzerCountdown)
+        if (int.TryParse(text, out var index) && index >= 0 && index < GameViewModel.Players.Count)
+        {
+            GameViewModel.ConfirmManagedBuzz(index);
+        }
+        else
         {
             GameViewModel.State = QuestionState.Normal;
         }
@@ -345,6 +349,11 @@ internal sealed class GameController : IPersonController
             case 1:
                 if (timerCommand == "GO" && int.TryParse(arg, out var pressTime))
                 {
+                    if (GameViewModel.State != QuestionState.Pressing)
+                    {
+                        GameViewModel.AskAnswerButton();
+                    }
+
                     GameViewModel.RunQuestionTimerNew(pressTime / 10);
                 }
                 else if (timerCommand == "STOP")

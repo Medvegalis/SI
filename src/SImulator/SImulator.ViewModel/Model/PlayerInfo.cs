@@ -12,6 +12,22 @@ public sealed class PlayerInfo : INotifyPropertyChanged
 {
     private string _name = "";
 
+    private string? _buzzDelta;
+
+    /// <summary>Time from the first press in the current buzzer round, formatted for the display.</summary>
+    public string? BuzzDelta
+    {
+        get => _buzzDelta;
+        internal set
+        {
+            if (_buzzDelta != value)
+            {
+                _buzzDelta = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     /// <summary>
     /// Player name.
     /// </summary>

@@ -236,6 +236,8 @@ public sealed class WebPresentationController : IPresentationController, IWebInt
 
     public void SetBuzzerCountdown(int seconds) => SendMessageCore(new { Type = "buzzerCountdown", Seconds = seconds });
 
+    public void SetBuzzDeltas(string?[] deltas) => SendMessageCore(new { Type = "buzzDeltas", Deltas = deltas });
+
     public void FinishQuestion() { }
 
     public void NoAnswer() => SendMessage(new

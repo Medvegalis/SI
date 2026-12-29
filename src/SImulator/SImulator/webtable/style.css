@@ -77,6 +77,35 @@ body {
     display: none !important;
 }
 
+.gamePlayers .playerInfo .name[data-buzz-delta] {
+    display: flex !important;
+    align-items: center;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.gamePlayers .name[data-buzz-delta] .nameValue {
+    flex: 1;
+    min-width: 0;
+}
+
+.gamePlayers .name[data-buzz-delta]::after {
+    content: attr(data-buzz-delta);
+    flex: 0 0 auto;
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0.1em 0.25em;
+    border-radius: 0.3em;
+    background: #101b3d;
+    color: #ffdd73;
+    font: bold clamp(10px, 0.5em, 24px)/1.1 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-shadow: none;
+    white-space: nowrap;
+}
+
 .gamePlayer .progress {
     top: 0 !important;
 }
