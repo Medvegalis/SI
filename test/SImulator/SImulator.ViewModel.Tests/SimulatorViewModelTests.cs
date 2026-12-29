@@ -71,6 +71,7 @@ public sealed class SimulatorViewModelTests
 
             Assert.That(board.Commands.Where(command => command.StartsWith("BuzzerCountdown:")),
                 Is.EqualTo(new[] { "BuzzerCountdown: 3", "BuzzerCountdown: 2", "BuzzerCountdown: 1", "BuzzerCountdown: 0" }));
+            Assert.That(board.Commands, Does.Contain("BuzzerGo"));
             Assert.That(game.OnKeyPressed(firstKey), Is.EqualTo(!falseStart));
             var answerer = falseStart ? game.Players[1] : game.Players[0];
             if (falseStart)
@@ -162,7 +163,7 @@ public sealed class SimulatorViewModelTests
     }
 
     private static async Task WaitForCountdownAsync(TestWebPresentationController board)
-        => await WaitForCommandAsync(board, "BuzzerCountdown: 0");
+        => await WaitForCommandAsync(board, "BuzzerGo");
 
     private static async Task WaitForCommandAsync(TestWebPresentationController board, string command, int occurrences = 1)
     {

@@ -137,6 +137,9 @@ public interface IPresentationController : IDisposable
     /// </summary>
     void SetBuzzerCountdown(int seconds) { }
 
+    /// <summary>Shows GO when the buzzers open after the countdown.</summary>
+    void ShowBuzzerGo() { }
+
     /// <summary>Displays the latest buzzer times in player order.</summary>
     void SetBuzzDeltas(string?[] deltas) { }
 

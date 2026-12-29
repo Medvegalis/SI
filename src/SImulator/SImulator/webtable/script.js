@@ -1,4 +1,11 @@
 const buzzerCountdown = document.getElementById('buzzerCountdown');
+let buzzerGoTimer;
+
+function showBuzzerText(text) {
+    clearTimeout(buzzerGoTimer);
+    buzzerCountdown.textContent = text;
+    buzzerCountdown.hidden = text === '';
+}
 const board = document.getElementById('reactHost');
 let buzzDeltas = [];
 
@@ -22,8 +29,10 @@ new MutationObserver(showBuzzDeltas).observe(board, { childList: true, subtree: 
 
 window.chrome.webview.addEventListener('message', function (event) {
     if (event.data.type === 'buzzerCountdown') {
-        buzzerCountdown.textContent = event.data.seconds || '';
-        buzzerCountdown.hidden = event.data.seconds === 0;
+        showBuzzerText(event.data.seconds || '');
+    } else if (event.data.type === 'buzzerGo') {
+        showBuzzerText('GO');
+        buzzerGoTimer = setTimeout(() => showBuzzerText(''), 1000);
     } else if (event.data.type === 'buzzDeltas') {
         buzzDeltas = event.data.deltas;
         showBuzzDeltas();

@@ -2488,6 +2488,11 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
         switch (_state)
         {
             case QuestionState.Pressing:
+                if (_useBuzzerCountdown && _buzzerCountdown == 0)
+                {
+                    PresentationController.ShowBuzzerGo();
+                }
+
                 ResetBuzzDeltas();
                 if (Settings.Model.ShowQuestionBorder)
                 {
@@ -2693,14 +2698,8 @@ public sealed class GameViewModel : INotifyPropertyChanged, IButtonManagerListen
                 {
                     var open = _onBuzzersOpen;
                     _onBuzzersOpen = null;
-                    try
-                    {
-                        open();
-                    }
-                    finally
-                    {
-                        SetBuzzerCountdown(0);
-                    }
+                    SetBuzzerCountdown(0);
+                    open();
                     return;
                 }
 

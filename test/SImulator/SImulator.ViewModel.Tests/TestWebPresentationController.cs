@@ -282,6 +282,8 @@ internal sealed class TestWebPresentationController : IPresentationController
 
     public void SetBuzzerCountdown(int seconds) => AddCommand($"BuzzerCountdown: {seconds}");
 
+    public void ShowBuzzerGo() => AddCommand("BuzzerGo");
+
     public bool OnQuestionContent(IReadOnlyCollection<ContentItem> content, Func<ContentItem, string?> tryGetMediaUri, string? textToShow)
     {
         AddCommand($"OnQuestionContent: {content.Count} items, Text={textToShow}");
